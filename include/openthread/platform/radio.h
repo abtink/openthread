@@ -1110,12 +1110,26 @@ otError otPlatRadioReceive(otInstance *aInstance, uint8_t aChannel);
  *     reception.
  *
  * - Starting the Reception Window:
- *   - At the scheduled start time @p aStart, the radio receiver MUST enter Receive mode on channel @p aChannel,
- *     provided the radio is not busy with another operation. This MUST behave the same as if `otPlatRadioReceive()`
- *     were called at that time.
- *   - The OpenThread stack already accounts for and includes any necessary radio ramp-up and receiver settling time
- *     when computing @p aStart. Therefore, the radio platform driver does not need to adjust @p aStart or schedule
- *     ramp-up ahead of time.
+ *   - Consistently with RX/TX frame timestamps (`mTimestamp`) and `otPlatRadioScheduleTx()`, OpenThread uses the end
+ *     of the Start of Frame Delimiter (SFD) at the local antenna as the common frame time reference.
+ *   - When computing @p aStart for a timed reception (such as CSL or Thread Direct), OpenThread starts from the
+ *     earliest expected end-of-SFD time of an incoming frame (after accounting for any clock drift and uncertainty
+ *     guard intervals) and subtracts `OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD` (extending @p aDuration by the same
+ *     amount).
+ *   - Provided the radio is not busy with another operation, the radio platform MUST transition to Receive mode on
+ *     channel @p aChannel early enough to detect an incoming frame whose SFD ends at or after
+ *     `aStart + OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD`.
+ *   - A radio platform implementing `otPlatRadioReceiveAt()` can therefore control the meaning of @p aStart via
+ *     `OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD`:
+ *     - Set `OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD` to the platform's required lead time (radio ramp-up, settling,
+ *       and SHR preamble + SFD duration) so that @p aStart already includes the full lead time. The radio driver can
+ *       then start Receive directly at @p aStart (behaving the same as if `otPlatRadioReceive()` were called at
+ *       @p aStart).
+ *     - Or set `OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD` to `0` so that @p aStart directly represents the earliest
+ *       expected end-of-SFD time, and apply the platform's own SHR (preamble + SFD) and radio ramp-up lead time
+ *       internally before @p aStart.
+ *     - Or set `OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD` to any platform-defined value and add it back to @p aStart
+ *       in the driver to recover the earliest expected end-of-SFD time.
  *
  * - Ending the Reception Window:
  *   - At the end of the duration (@p aStart + @p aDuration), the radio MUST automatically transition back to

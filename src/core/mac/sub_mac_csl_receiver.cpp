@@ -230,6 +230,8 @@ void SubMac::CslReceiver::DetermineWindow(const Radio::SyncedTime &aSampleTime, 
     uncertainty = mParentAccuracy.GetUncertainty() + Get<Radio::Radio>().GetCslUncertainty();
     guardInterval += Radio::ConvertUncertaintyToUsec(uncertainty);
 
+    static_assert(Radio::kHeaderPhrDuration == 32, "Radio::kHeaderPhrDuration must match PHR duration in mac.h");
+
     ahead = Min(guardInterval + kMinReceiveOnAhead, halfPeriod);
     after = Min(guardInterval + kMinReceiveOnAfter, halfPeriod);
 

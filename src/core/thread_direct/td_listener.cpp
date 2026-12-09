@@ -111,6 +111,9 @@ Error Listener::Start(const Config &aConfig)
 {
     Error         error = kErrorNone;
     Radio::Time64 now;
+    Radio::Time64 startTime;
+    uint32_t      duration;
+    uint32_t      ahead;
 
     VerifyOrExit(mState == kStopped, error = kErrorBusy);
 
@@ -118,7 +121,12 @@ Error Listener::Start(const Config &aConfig)
 
     VerifyOrExit(aConfig.IsValid(now), error = kErrorInvalidArgs);
 
-    mTimedRx.Init(aConfig.DetermineStartTime(now), aConfig.GetDuration(), aConfig.GetChannel());
+    startTime = aConfig.DetermineStartTime(now);
+    duration  = aConfig.GetDuration();
+    ahead     = Min(Mac::SubMac::kTimedRxTimeAhead, aConfig.GetInterval() - duration);
+    ahead     = static_cast<uint32_t>(Min<Radio::Time64>(ahead, startTime));
+
+    mTimedRx.Init(startTime - ahead, duration + ahead, aConfig.GetChannel());
 
     mState    = kRunning;
     mInterval = aConfig.GetInterval();

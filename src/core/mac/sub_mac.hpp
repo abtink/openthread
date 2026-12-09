@@ -659,6 +659,8 @@ private:
     // Nested types
 
 #if OT_CONFIG_MAC_TARGET_TIME_RX_ENABLE
+    static constexpr uint32_t kTimedRxTimeAhead = OPENTHREAD_CONFIG_MAC_TIMED_RX_TIME_AHEAD;
+
     class NextRadioFireTime
     {
         // Tracks the current synced time (`mNow`) and the earliest
@@ -788,7 +790,10 @@ private:
         void               SetParentAccuracy(const CslAccuracy &aCslAccuracy) { mParentAccuracy = aCslAccuracy; }
 
     private:
-        static constexpr uint32_t kMinReceiveOnAhead = OPENTHREAD_CONFIG_MIN_RECEIVE_ON_AHEAD;
+        // CSL sample time points to the start of MHR (end of PHR), which is
+        // `Radio::kHeaderPhrDuration` (1 octet, 32 us) after the end-of-SFD
+        // reference used by `kTimedRxTimeAhead`.
+        static constexpr uint32_t kMinReceiveOnAhead = kTimedRxTimeAhead + Radio::kHeaderPhrDuration;
         static constexpr uint32_t kMinReceiveOnAfter = OPENTHREAD_CONFIG_MIN_RECEIVE_ON_AFTER;
 
         void     SetLastSyncToNow(void);
